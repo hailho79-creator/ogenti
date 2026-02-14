@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ogenti — Setup Wizard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0a0f; --bg2: #12121a; --bg3: #1a1a25;
+    --border: #2a2a3a; --border-focus: #6366f1;
+    --text: #e2e8f0; --text2: #94a3b8; --text3: #64748b;
+    --primary: #6366f1; --primary-hover: #818cf8;
+    --success: #22c55e; --error: #ef4444; --warning: #f59e0b;
+    --radius: 8px;
+  }
+  body {
+    background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden; -webkit-app-region: drag;
+  }
+  button, input, select, a { -webkit-app-region: no-drag; }
+
+  /* Titlebar */
+  .titlebar { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 16px; background: var(--bg); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .titlebar-title { font-size: 13px; color: var(--text2); font-weight: 500; }
+  .titlebar-controls { display: flex; gap: 8px; }
+  .titlebar-btn { width: 12px; height: 12px; border-radius: 50%; border: none; cursor: pointer; }
+  .titlebar-btn.close { background: var(--error); }
+  .titlebar-btn.minimize { background: var(--warning); }
+
+  /* Main */
+  .container { flex: 1; display: flex; flex-direction: column; padding: 32px; overflow-y: auto; }
+  .logo { text-align: center; margin-bottom: 24px; }
+  .logo h1 { font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px; }
+  .logo p { color: var(--text2); font-size: 13px; margin-top: 4px; }
+
+  /* Progress */
+  .progress { display: flex; align-items: center; gap: 8px; margin-bottom: 32px; justify-content: center; }
+  .step-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bg3); border: 2px solid var(--border); transition: all 0.3s; }
+  .step-dot.active { border-color: var(--primary); background: var(--primary); box-shadow: 0 0 8px rgba(99,102,241,0.5); }
+  .step-dot.done { border-color: var(--success); background: var(--success); }
+  .step-line { width: 32px; height: 2px; background: var(--border); }
+  .step-line.done { background: var(--success); }
+
+  /* Step */
+  .step { display: none; flex-direction: column; gap: 20px; flex: 1; }
+  .step.active { display: flex; }
+  .step-title { font-size: 20px; font-weight: 600; }
+  .step-desc { color: var(--text2); font-size: 14px; line-height: 1.6; }
+
+  /* Form */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 500; color: var(--text2); }
+  .field input, .field select {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--border-focus); }
+  .field input::placeholder { color: var(--text3); }
+  .field .hint { font-size: 12px; color: var(--text3); }
+
+  .row { display: flex; gap: 12px; }
+  .row .field { flex: 1; }
+
+  /* Buttons */
+  .actions { display: flex; justify-content: space-between; margin-top: auto; padding-top: 24px; }
+  .btn {
+    padding: 10px 24px; border-radius: var(--radius); font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--text3); }
+  .btn-test { background: var(--bg3); color: var(--primary); border: 1px solid var(--primary); padding: 8px 16px; font-size: 13px; }
+  .btn-test:hover { background: var(--primary); color: white; }
+  .btn-test.success { border-color: var(--success); color: var(--success); }
+  .btn-test.error { border-color: var(--error); color: var(--error); }
+
+  /* Cards */
+  .provider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .provider-card {
+    background: var(--bg3); border: 2px solid var(--border); border-radius: var(--radius);
+    padding: 14px; text-align: center; cursor: pointer; transition: all 0.2s;
+  }
+  .provider-card:hover { border-color: var(--text3); }
+  .provider-card.selected { border-color: var(--primary); background: rgba(99,102,241,0.1); }
+  .provider-card .name { font-size: 13px; font-weight: 600; }
+  .provider-card .desc { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* Status */
+  .status-list { display: flex; flex-direction: column; gap: 12px; }
+  .status-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg3); border-radius: var(--radius); }
+  .status-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .status-icon.loading { background: rgba(99,102,241,0.2); color: var(--primary); animation: pulse 1.5s infinite; }
+  .status-icon.done { background: rgba(34,197,94,0.2); color: var(--success); }
+  .status-icon.error { background: rgba(239,68,68,0.2); color: var(--error); }
+  .status-text { font-size: 13px; }
+  .status-text .label { font-weight: 500; }
+  .status-text .detail { color: var(--text3); font-size: 12px; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* Checkbox */
+  .checkbox { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .checkbox input { width: 18px; height: 18px; accent-color: var(--primary); }
+  .checkbox span { font-size: 13px; color: var(--text2); }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- Titlebar -->
+<div class="titlebar">
+  <span class="titlebar-title">ogenti — Setup</span>
+  <div class="titlebar-controls">
+    <button class="titlebar-btn minimize" onclick="window.electronAPI?.minimize()"></button>
+    <button class="titlebar-btn close" onclick="window.electronAPI?.quit()"></button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Logo -->
+  <div class="logo">
+    <h1>
+      <svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle;margin-right:8px">
+        <rect width="48" height="48" rx="12" fill="#ffffff"/>
+        <circle cx="24" cy="24" r="14" stroke="#0a0a0f" stroke-width="3" fill="none"/>
+        <line x1="18" y1="30" x2="30" y2="18" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="30" cy="18" r="3" fill="#0a0a0f"/>
+      </svg>
+      ogenti
+    </h1>
+    <p>Setup Wizard</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress" id="progressBar"></div>
+
+  <!-- Step 1: Welcome -->
+  <div class="step active" id="step-0">
+    <div class="step-title">Welcome to ogenti</div>
+    <div class="step-desc">
+      ogenti is a desktop application that lets you run AI agents that control your operating system.
+      Agents can use mouse, keyboard, and screen capture to automate any task on your computer.
+      <br><br>
+      This wizard will help you configure:
+    </div>
+    <div class="status-list">
+      <div class="status-item">
+        <div class="status-icon done">🤖</div>
+        <div class="status-text"><div class="label">LLM Provider</div><div class="detail">Connect your AI model (OpenAI, Anthropic, Google, local models)</div></div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon done">⚙️</div>
+        <div class="status-text"><div class="label">Service Configuration</div><div class="detail">Backend server, agent runtime, and database settings</div></div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon done">💳</div>
+        <div class="status-text"><div class="label">Marketplace (Optional)</div><div class="detail">Stripe integration for buying and selling agents</div></div>
+      </div>
+    </div>
+    <div class="actions">
+      <div></div>
+      <button class="btn btn-primary" onclick="nextStep()">Get Started →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: LLM Configuration -->
+  <div class="step" id="step-1">
+    <div class="step-title">LLM Configuration</div>
+    <div class="step-desc">Choose your AI model provider. Agents use this to reason and decide actions.</div>
+
+    <div class="provider-grid" id="providerGrid">
+      <div class="provider-card" data-provider="OPENAI" onclick="selectProvider('OPENAI')">
+        <div class="name">OpenAI</div>
+        <div class="desc">GPT-4o, GPT-4</div>
+      </div>
+      <div class="provider-card" data-provider="ANTHROPIC" onclick="selectProvider('ANTHROPIC')">
+        <div class="name">Anthropic</div>
+        <div class="desc">Claude Sonnet 4, Opus</div>
+      </div>
+      <div class="provider-card" data-provider="GOOGLE" onclick="selectProvider('GOOGLE')">
+        <div class="name">Google AI</div>
+        <div class="desc">Gemini 2.0, 1.5 Pro</div>
+      </div>
+      <div class="provider-card" data-provider="MISTRAL" onclick="selectProvider('MISTRAL')">
+        <div class="name">Mistral</div>
+        <div class="desc">Large, Codestral</div>
+      </div>
+      <div class="provider-card" data-provider="LOCAL" onclick="selectProvider('LOCAL')">
+        <div class="name">Local</div>
+        <div class="desc">Ollama, LM Studio</div>
+      </div>
+      <div class="provider-card" data-provider="CUSTOM" onclick="selectProvider('CUSTOM')">
+        <div class="name">Custom</div>
+        <div class="desc">OpenAI-compatible</div>
+      </div>
+    </div>
+
+    <div class="field" id="fieldModel">
+      <label>Model</label>
+      <select id="llmModel">
+        <option value="">Select a provider first</option>
+      </select>
+    </div>
+
+    <div class="field" id="fieldApiKey" style="display:none">
+      <label>API Key</label>
+      <input type="password" id="llmApiKey" placeholder="Enter your API key">
+      <div class="hint" id="apiKeyHint"></div>
+    </div>
+
+    <div class="field" id="fieldBaseUrl" style="display:none">
+      <label>Base URL</label>
+      <input type="text" id="llmBaseUrl" placeholder="http://localhost:11434">
+      <div class="hint">Custom endpoint URL (for local models or custom providers)</div>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button class="btn btn-test" id="testBtn" onclick="testLLM()">Test Connection</button>
+      <span id="testResult" style="font-size: 13px;"></span>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button class="btn btn-primary" onclick="nextStep()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Service Settings -->
+  <div class="step" id="step-2">
+    <div class="step-title">Service Configuration</div>
+    <div class="step-desc">Configure ports for the backend and agent runtime. Default values work for most users.</div>
+
+    <div class="row">
+      <div class="field">
+        <label>Backend Port</label>
+        <input type="number" id="backendPort" value="4000">
+        <div class="hint">API server port</div>
+      </div>
+      <div class="field">
+        <label>Frontend Port</label>
+        <input type="number" id="frontendPort" value="3000">
+        <div class="hint">UI server port</div>
+      </div>
+      <div class="field">
+        <label>Runtime Port</label>
+        <input type="number" id="runtimePort" value="5000">
+        <div class="hint">Agent execution engine</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Stripe Secret Key (Optional)</label>
+      <input type="password" id="stripeSecret" placeholder="sk_...">
+      <div class="hint">Required only if you want to enable marketplace payments</div>
+    </div>
+
+    <div class="field">
+      <label>Stripe Publishable Key (Optional)</label>
+      <input type="text" id="stripePub" placeholder="pk_...">
+    </div>
+
+    <label class="checkbox">
+      <input type="checkbox" id="autoLaunch" checked>
+      <span>Launch ogenti on system startup</span>
+    </label>
+
+    <label class="checkbox">
+      <input type="checkbox" id="minimizeToTray" checked>
+      <span>Minimize to system tray when closing</span>
+    </label>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button class="btn btn-primary" onclick="nextStep()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Launching -->
+  <div class="step" id="step-3">
+    <div class="step-title">Launching ogenti</div>
+    <div class="step-desc">Setting up your environment and starting services...</div>
+
+    <div class="status-list" id="launchStatus">
+      <div class="status-item" id="launch-save">
+        <div class="status-icon loading"><span class="spinner"></span></div>
+        <div class="status-text"><div class="label">Saving configuration</div><div class="detail">Storing your settings securely</div></div>
+      </div>
+      <div class="status-item" id="launch-db">
+        <div class="status-icon" style="background:var(--bg2);color:var(--text3);">⏳</div>
+        <div class="status-text"><div class="label">Initializing database</div><div class="detail">Setting up SQLite database</div></div>
+      </div>
+      <div class="status-item" id="launch-backend">
+        <div class="status-icon" style="background:var(--bg2);color:var(--text3);">⏳</div>
+        <div class="status-text"><div class="label">Starting backend server</div><div class="detail">API and WebSocket server</div></div>
+      </div>
+      <div class="status-item" id="launch-runtime">
+        <div class="status-icon" style="background:var(--bg2);color:var(--text3);">⏳</div>
+        <div class="status-text"><div class="label">Starting agent runtime</div><div class="detail">Python execution engine</div></div>
+      </div>
+      <div class="status-item" id="launch-ready">
+        <div class="status-icon" style="background:var(--bg2);color:var(--text3);">⏳</div>
+        <div class="status-text"><div class="label">Opening control panel</div><div class="detail">Launching the main interface</div></div>
+      </div>
+    </div>
+
+    <div id="launchError" style="display:none; padding: 14px; background: rgba(239,68,68,0.1); border: 1px solid var(--error); border-radius: var(--radius); color: var(--error); font-size: 13px; margin-top: 12px;"></div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" id="backFromLaunch" onclick="prevStep()" style="display:none">← Back</button>
+      <div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODELS = {
+  OPENAI: [
+    { id: 'gpt-4o', name: 'GPT-4o (Recommended)' },
+    { id: 'gpt-4o-mini', name: 'GPT-4o Mini (Faster/Cheaper)' },
+    { id: 'gpt-4-turbo', name: 'GPT-4 Turbo' },
+    { id: 'o1-preview', name: 'o1 Preview' },
+  ],
+  ANTHROPIC: [
+    { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4 (Recommended)' },
+    { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet' },
+    { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus' },
+  ],
+  GOOGLE: [
+    { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash (Recommended)' },
+    { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro' },
+    { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash' },
+  ],
+  MISTRAL: [
+    { id: 'mistral-large-latest', name: 'Mistral Large' },
+    { id: 'codestral-latest', name: 'Codestral' },
+  ],
+  LOCAL: [
+    { id: 'llama3.1', name: 'Llama 3.1' },
+    { id: 'codellama', name: 'Code Llama' },
+    { id: 'mixtral', name: 'Mixtral 8x7B' },
+  ],
+  CUSTOM: [
+    { id: 'custom', name: 'Custom Model' },
+  ],
+};
+
+const API_KEY_HINTS = {
+  OPENAI: 'Get your API key at platform.openai.com',
+  ANTHROPIC: 'Get your API key at console.anthropic.com',
+  GOOGLE: 'Get your API key at aistudio.google.com',
+  MISTRAL: 'Get your API key at console.mistral.ai',
+  LOCAL: 'No API key needed for local models',
+  CUSTOM: 'Enter the API key for your custom provider',
+};
+
+let currentStep = 0;
+const totalSteps = 4;
+let selectedProvider = '';
+
+function renderProgress() {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for (let i = 0; i < totalSteps; i++) {
+    if (i > 0) {
+      const line = document.createElement('div');
+      line.className = 'step-line' + (i <= currentStep ? ' done' : '');
+      bar.appendChild(line);
+    }
+    const dot = document.createElement('div');
+    dot.className = 'step-dot' + (i === currentStep ? ' active' : i < currentStep ? ' done' : '');
+    bar.appendChild(dot);
+  }
+}
+
+function showStep(n) {
+  document.querySelectorAll('.step').forEach((el, i) => {
+    el.classList.toggle('active', i === n);
+  });
+  currentStep = n;
+  renderProgress();
+}
+
+function nextStep() {
+  if (currentStep < totalSteps - 1) {
+    if (currentStep === totalSteps - 2) {
+      // Last step before launch — trigger launch
+      showStep(currentStep + 1);
+      performLaunch();
+    } else {
+      showStep(currentStep + 1);
+    }
+  }
+}
+
+function prevStep() {
+  if (currentStep > 0) showStep(currentStep - 1);
+}
+
+function selectProvider(provider) {
+  selectedProvider = provider;
+  document.querySelectorAll('.provider-card').forEach(card => {
+    card.classList.toggle('selected', card.dataset.provider === provider);
+  });
+
+  // Update models dropdown
+  const select = document.getElementById('llmModel');
+  select.innerHTML = '';
+  (MODELS[provider] || []).forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.name;
+    select.appendChild(opt);
+  });
+
+  // Show/hide API key field
+  const needsKey = provider !== 'LOCAL';
+  document.getElementById('fieldApiKey').style.display = needsKey ? 'flex' : 'none';
+  document.getElementById('apiKeyHint').textContent = API_KEY_HINTS[provider] || '';
+
+  // Show/hide base URL field
+  const needsUrl = provider === 'LOCAL' || provider === 'CUSTOM';
+  document.getElementById('fieldBaseUrl').style.display = needsUrl ? 'flex' : 'none';
+  if (provider === 'LOCAL') {
+    document.getElementById('llmBaseUrl').value = 'http://localhost:11434';
+  }
+
+  // Reset test
+  document.getElementById('testResult').textContent = '';
+  document.getElementById('testBtn').className = 'btn btn-test';
+}
+
+async function testLLM() {
+  const btn = document.getElementById('testBtn');
+  const result = document.getElementById('testResult');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Testing...';
+  result.textContent = '';
+
+  try {
+    const res = await window.electronAPI.testLLM({
+      provider: selectedProvider,
+      apiKey: document.getElementById('llmApiKey').value,
+      baseUrl: document.getElementById('llmBaseUrl').value,
+      model: document.getElementById('llmModel').value,
+    });
+
+    if (res.success) {
+      btn.className = 'btn btn-test success';
+      btn.innerHTML = '✓ Connected';
+      result.textContent = 'Connection successful!';
+      result.style.color = 'var(--success)';
+    } else {
+      btn.className = 'btn btn-test error';
+      btn.innerHTML = '✗ Failed';
+      result.textContent = res.error || `HTTP ${res.status}`;
+      result.style.color = 'var(--error)';
+    }
+  } catch (e) {
+    btn.className = 'btn btn-test error';
+    btn.innerHTML = '✗ Failed';
+    result.textContent = e.message;
+    result.style.color = 'var(--error)';
+  }
+
+  btn.disabled = false;
+}
+
+function updateLaunchStep(id, status) {
+  const item = document.getElementById(id);
+  if (!item) return;
+  const icon = item.querySelector('.status-icon');
+  if (status === 'loading') {
+    icon.className = 'status-icon loading';
+    icon.innerHTML = '<span class="spinner"></span>';
+  } else if (status === 'done') {
+    icon.className = 'status-icon done';
+    icon.innerHTML = '✓';
+  } else if (status === 'error') {
+    icon.className = 'status-icon error';
+    icon.innerHTML = '✗';
+  }
+}
+
+async function performLaunch() {
+  const errorDiv = document.getElementById('launchError');
+  errorDiv.style.display = 'none';
+
+  try {
+    // Step 1: Save config
+    updateLaunchStep('launch-save', 'loading');
+    await window.electronAPI.saveConfig({
+      llmProvider: selectedProvider,
+      llmModel: document.getElementById('llmModel').value,
+      llmApiKey: document.getElementById('llmApiKey').value,
+      llmBaseUrl: document.getElementById('llmBaseUrl').value,
+      backendPort: parseInt(document.getElementById('backendPort').value) || 4000,
+      frontendPort: parseInt(document.getElementById('frontendPort').value) || 3000,
+      runtimePort: parseInt(document.getElementById('runtimePort').value) || 5000,
+      stripeSecretKey: document.getElementById('stripeSecret').value,
+      stripePublishableKey: document.getElementById('stripePub').value,
+      autoLaunch: document.getElementById('autoLaunch').checked,
+      minimizeToTray: document.getElementById('minimizeToTray').checked,
+    });
+    updateLaunchStep('launch-save', 'done');
+
+    // Step 2: Initialize DB
+    updateLaunchStep('launch-db', 'loading');
+    await new Promise(r => setTimeout(r, 800));
+    updateLaunchStep('launch-db', 'done');
+
+    // Step 3: Starting backend
+    updateLaunchStep('launch-backend', 'loading');
+    await new Promise(r => setTimeout(r, 600));
+    updateLaunchStep('launch-backend', 'done');
+
+    // Step 4: Starting runtime
+    updateLaunchStep('launch-runtime', 'loading');
+    await new Promise(r => setTimeout(r, 600));
+    updateLaunchStep('launch-runtime', 'done');
+
+    // Step 5: Complete
+    updateLaunchStep('launch-ready', 'loading');
+    const result = await window.electronAPI.completeSetup();
+
+    if (result.success) {
+      updateLaunchStep('launch-ready', 'done');
+    } else {
+      throw new Error(result.error || 'Failed to start services');
+    }
+  } catch (e) {
+    updateLaunchStep('launch-ready', 'error');
+    errorDiv.textContent = `Error: ${e.message}. Check that Node.js is installed and ports are available.`;
+    errorDiv.style.display = 'block';
+    document.getElementById('backFromLaunch').style.display = 'block';
+  }
+}
+
+// Init
+async function init() {
+  renderProgress();
+  
+  // Load existing config if re-running setup
+  try {
+    const config = await window.electronAPI.getConfig();
+    if (config.llmProvider) {
+      selectProvider(config.llmProvider);
+      document.getElementById('llmModel').value = config.llmModel || '';
+      document.getElementById('llmApiKey').value = config.llmApiKey || '';
+      document.getElementById('llmBaseUrl').value = config.llmBaseUrl || '';
+    }
+    if (config.backendPort) document.getElementById('backendPort').value = config.backendPort;
+    if (config.frontendPort) document.getElementById('frontendPort').value = config.frontendPort;
+    if (config.runtimePort) document.getElementById('runtimePort').value = config.runtimePort;
+    if (config.stripeSecretKey) document.getElementById('stripeSecret').value = config.stripeSecretKey;
+    if (config.stripePublishableKey) document.getElementById('stripePub').value = config.stripePublishableKey;
+    document.getElementById('autoLaunch').checked = config.autoLaunch !== false;
+    document.getElementById('minimizeToTray').checked = config.minimizeToTray !== false;
+  } catch (e) {
+    console.error('Failed to load config:', e);
+  }
+}
+
+init();
+</script>
+</body>
+</html>

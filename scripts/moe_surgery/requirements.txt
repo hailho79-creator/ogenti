@@ -1,0 +1,14 @@
+# MoE Surgery Pipeline — Dependencies
+# Run on RunPod with A100 80GB or equivalent
+
+torch>=2.2.0
+safetensors>=0.4.0
+bitsandbytes>=0.43.0
+transformers>=4.51.0
+accelerate>=0.28.0
+wandb>=0.16.0
+numpy>=1.24.0
+tqdm>=4.66.0
+flash-attn>=2.5.0
+sentencepiece>=0.2.0
+protobuf>=4.25.0

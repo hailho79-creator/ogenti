@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ogenti — AI Agents That Control Your OS</title>
+  <meta name="description" content="The first platform where AI agents see, click, type, and control your operating system. Discover, build, and monetize OS-level AI agents." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #000000;
+      --bg-dark: #050505;
+      --bg-card: #0a0a0a;
+      --bg-elevated: #111111;
+      --border: #1a1a1a;
+      --border-light: #222222;
+      --text-primary: #ffffff;
+      --text-secondary: #888888;
+      --text-muted: #555555;
+      --accent: #ffffff;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    ::selection { background: rgba(255,255,255,0.12); color: #fff; }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ─── NAVIGATION ─── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 0 48px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .nav-logo {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 40px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      transition: color 0.2s;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      background: #fff;
+      color: #000;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-cta:hover { background: #e5e5e5; transform: translateY(-1px); }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 24px 80px;
+      position: relative;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, rgba(255,255,255,0.018) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      border: 1px solid var(--border-light);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 48px;
+      letter-spacing: 0.03em;
+    }
+
+    .hero-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .hero h1 {
+      font-size: clamp(48px, 8vw, 96px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.0;
+      margin-bottom: 32px;
+      max-width: 900px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, #ffffff 0%, #666666 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 300;
+      color: var(--text-secondary);
+      max-width: 600px;
+      line-height: 1.7;
+      margin-bottom: 56px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 36px;
+      background: #fff;
+      color: #000;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s;
+      letter-spacing: -0.01em;
+    }
+
+    .btn-primary:hover {
+      background: #e5e5e5;
+      transform: translateY(-2px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 36px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-primary);
+      border-color: #444;
+      background: rgba(255,255,255,0.03);
+    }
+
+    /* ─── METRICS BAR ─── */
+    .metrics {
+      padding: 0 48px;
+      display: flex;
+      justify-content: center;
+      gap: 1px;
+      margin-bottom: 0;
+    }
+
+    .metrics-inner {
+      display: flex;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .metric {
+      flex: 1;
+      padding: 40px 32px;
+      text-align: center;
+      background: var(--bg-card);
+    }
+
+    .metric-value {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* ─── SECTION COMMON ─── */
+    section {
+      padding: 140px 48px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 20px;
+      max-width: 700px;
+    }
+
+    .section-desc {
+      font-size: 17px;
+      color: var(--text-secondary);
+      font-weight: 300;
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 64px;
+    }
+
+    /* ─── PROBLEM / SOLUTION ─── */
+    .problem-section {
+      display: flex;
+      justify-content: center;
+    }
+
+    .problem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    .problem-card {
+      padding: 56px 48px;
+      background: var(--bg-card);
+    }
+
+    .problem-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      color: var(--text-muted);
+    }
+
+    .problem-card p {
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1.6;
+      letter-spacing: -0.01em;
+    }
+
+    .problem-card.solution h3 { color: var(--text-primary); }
+
+    /* ─── HOW IT WORKS ─── */
+    .steps {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .step {
+      padding: 56px 40px;
+      background: var(--bg-card);
+    }
+
+    .step-number {
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--border-light);
+      margin-bottom: 24px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .step h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .step p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    /* ─── FEATURES ─── */
+    .features {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .feature {
+      padding: 48px 40px;
+      background: var(--bg-card);
+      transition: background 0.3s;
+    }
+
+    .feature:hover { background: var(--bg-elevated); }
+
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      font-size: 18px;
+    }
+
+    .feature h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .feature p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    /* ─── ARCHITECTURE ─── */
+    .arch {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .arch-visual {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--bg-card);
+      padding: 64px;
+    }
+
+    .arch-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .arch-layer {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 24px 32px;
+      background: var(--bg-elevated);
+      border-radius: 12px;
+      transition: background 0.2s;
+    }
+
+    .arch-layer:hover { background: #161616; }
+
+    .arch-layer-name {
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 120px;
+      letter-spacing: -0.01em;
+    }
+
+    .arch-layer-tech {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .arch-tag {
+      padding: 4px 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-secondary);
+    }
+
+    /* ─── MARKET ─── */
+    .market {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .market-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .market-card {
+      padding: 56px 48px;
+      background: var(--bg-card);
+    }
+
+    .market-card h3 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .market-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    .market-stat {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .market-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ─── REVENUE MODEL ─── */
+    .revenue {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .revenue-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .revenue-card {
+      padding: 40px 28px;
+      background: var(--bg-card);
+      text-align: center;
+    }
+
+    .revenue-card h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .revenue-card p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .revenue-pct {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.03em;
+    }
+
+    /* ─── TEAM / TRACTION ─── */
+    .traction {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .traction-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .traction-item {
+      padding: 48px 32px;
+      background: var(--bg-card);
+      text-align: center;
+    }
+
+    .traction-value {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      margin-bottom: 8px;
+    }
+
+    .traction-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ─── CTA ─── */
+    .cta-section {
+      text-align: center;
+      padding: 160px 48px;
+      position: relative;
+    }
+
+    .cta-section::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(255,255,255,0.02) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-section h2 {
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      margin-bottom: 24px;
+    }
+
+    .cta-section p {
+      font-size: 17px;
+      color: var(--text-secondary);
+      font-weight: 300;
+      max-width: 500px;
+      margin: 0 auto 48px;
+      line-height: 1.7;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      padding: 48px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-left {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--text-secondary); }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── ANIMATIONS ─── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ─── CODE PREVIEW ─── */
+    .code-block {
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 80px;
+    }
+
+    .code-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .code-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border-light);
+    }
+
+    .code-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-left: 8px;
+    }
+
+    .code-body {
+      padding: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--text-secondary);
+      overflow-x: auto;
+    }
+
+    .code-body .keyword { color: #888; }
+    .code-body .string { color: #666; }
+    .code-body .comment { color: #333; }
+    .code-body .fn { color: #ccc; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 768px) {
+      nav { padding: 0 24px; }
+      .nav-links { display: none; }
+      section { padding: 80px 24px; }
+      .problem-grid, .market-grid { grid-template-columns: 1fr; }
+      .steps-grid, .features-grid { grid-template-columns: 1fr; }
+      .revenue-grid, .traction-grid { grid-template-columns: repeat(2, 1fr); }
+      .metrics-inner { flex-direction: column; }
+      .hero-actions { flex-direction: column; }
+      .arch-visual { padding: 24px; }
+      .arch-layer { flex-direction: column; align-items: flex-start; gap: 12px; }
+      footer { flex-direction: column; gap: 24px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">
+      <div class="nav-logo-mark">◉</div>
+      ogenti
+    </div>
+    <ul class="nav-links">
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#product">Product</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#sdk">Developer SDK</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+    </ul>
+    <a href="#download" class="nav-cta">Download for Windows →</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      v1.0 — Now Available for Windows
+    </div>
+    <h1><span>AI Agents That Control Your OS</span></h1>
+    <p class="hero-sub">
+      Give AI agents eyes and hands. They see your screen, click, type, and navigate — automating any workflow on your computer in real-time.
+    </p>
+    <div class="hero-actions">
+      <a href="#download" class="btn-primary">⬇ Download for Windows →</a>
+      <a href="#sdk" class="btn-secondary">Developer SDK</a>
+    </div>
+
+    <div class="code-block fade-up">
+      <div class="code-header">
+        <div class="code-dot"></div>
+        <div class="code-dot"></div>
+        <div class="code-dot"></div>
+        <span class="code-title">my-agent.ts</span>
+      </div>
+      <div class="code-body">
+<pre><span class="keyword">import</span> { AgentPlugin, AgentContext } <span class="keyword">from</span> <span class="string">'@ogenti/sdk'</span>;
+
+<span class="keyword">export default class</span> <span class="fn">AutomationAgent</span> <span class="keyword">extends</span> AgentPlugin {
+  <span class="keyword">async</span> <span class="fn">execute</span>(ctx: AgentContext) {
+    <span class="keyword">const</span> screen = <span class="keyword">await</span> ctx.<span class="fn">captureScreen</span>();
+    <span class="keyword">await</span> ctx.<span class="fn">moveMouse</span>(<span class="string">320</span>, <span class="string">480</span>);
+    <span class="keyword">await</span> ctx.<span class="fn">click</span>();
+    <span class="keyword">await</span> ctx.<span class="fn">typeText</span>(<span class="string">'Automated by ogenti'</span>);
+  }
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- METRICS -->
+  <div class="metrics fade-up">
+    <div class="metrics-inner">
+      <div class="metric">
+        <div class="metric-value">8</div>
+        <div class="metric-label">Agent Capabilities</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">5</div>
+        <div class="metric-label">LLM Providers</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">∞</div>
+        <div class="metric-label">Extensible via SDK</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">&lt;2s</div>
+        <div class="metric-label">Agent Boot Time</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROBLEM / SOLUTION -->
+  <section id="problem">
+    <div class="problem-section fade-up">
+      <div class="problem-grid">
+        <div class="problem-card">
+          <h3>The Problem</h3>
+          <p>AI can write code and generate images, but it still can't <em>use</em> your computer. Every desktop workflow — forms, apps, multi-step processes — still requires a human at the keyboard.</p>
+        </div>
+        <div class="problem-card solution">
+          <h3>Our Solution</h3>
+          <p>ogenti gives AI agents eyes and hands. They see the screen, control the mouse and keyboard, manage applications — turning any workflow into an automated pipeline.</p>
+        </div>
+        <div class="problem-card">
+          <h3>Why Now</h3>
+          <p>Multimodal LLMs (GPT-4o, Claude 3.5) can now interpret screenshots with near-human accuracy. The capability gap between "understanding" and "acting" is the last frontier — ogenti bridges it.</p>
+        </div>
+        <div class="problem-card solution">
+          <h3>Unfair Advantage</h3>
+          <p>Full-stack platform with marketplace, SDK, payment rails, and plugin architecture — not just an agent, but an entire ecosystem for OS-level AI automation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- HOW IT WORKS -->
+  <section id="product">
+    <div class="steps">
+      <div class="section-label fade-up">How It Works</div>
+      <h2 class="section-title fade-up">Three steps to autonomous computing</h2>
+      <p class="section-desc fade-up">Users describe what they want. Agents handle the rest — seeing, clicking, typing, and navigating across any application.</p>
+      <div class="steps-grid fade-up">
+        <div class="step">
+          <div class="step-number">01</div>
+          <h3>Discover</h3>
+          <p>Browse the marketplace for specialized agents — coding assistants, design tools, data processors, research agents, and more. Filter by category, rating, and pricing.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">02</div>
+          <h3>Configure</h3>
+          <p>Connect your preferred LLM provider (OpenAI, Anthropic, Google, Mistral, or local). Set agent parameters and define your task in natural language.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">03</div>
+          <h3>Execute</h3>
+          <p>Watch in real-time as agents take screenshots, analyze the screen, move the mouse, type text, and orchestrate multi-step workflows autonomously.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- FEATURES -->
+  <section>
+    <div class="features">
+      <div class="section-label fade-up">Platform Capabilities</div>
+      <h2 class="section-title fade-up">Built for scale, designed for developers</h2>
+      <p class="section-desc fade-up">Every component needed to create, distribute, and monetize OS-controlling AI agents — in one platform.</p>
+      <div class="features-grid fade-up">
+        <div class="feature">
+          <div class="feature-icon">🖱️</div>
+          <h3>OS Control</h3>
+          <p>Full mouse, keyboard, screenshot, clipboard, file system, and application management — agents interact with your computer like a human would.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">🧠</div>
+          <h3>Multi-LLM</h3>
+          <p>Bring your own LLM. Support for OpenAI, Anthropic, Google, Mistral, and any OpenAI-compatible local endpoint including Ollama and LM Studio.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">🏪</div>
+          <h3>Marketplace</h3>
+          <p>Discovery, search, ratings, and reviews. Developers publish agents; users find and use them. Built-in payment processing via Stripe Connect.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">⚡</div>
+          <h3>TypeScript SDK</h3>
+          <p>Typed AgentPlugin base class, manifest configuration, testing harness, and CLI tools. Build, validate, test, and publish in minutes.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">📡</div>
+          <h3>Real-Time</h3>
+          <p>WebSocket-powered live monitoring — watch agents work with streaming screenshots, execution logs, and status updates in real-time.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">🖥️</div>
+          <h3>Desktop Native</h3>
+          <p>Electron shell with auto-managed backend and runtime processes. One-click install, runs entirely on the user's machine. No cloud dependency.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ARCHITECTURE -->
+  <section id="architecture">
+    <div class="arch">
+      <div class="section-label fade-up">Technical Architecture</div>
+      <h2 class="section-title fade-up">Production-grade from day one</h2>
+      <p class="section-desc fade-up">Modular, scalable architecture with clear separation between frontend, backend, agent runtime, and SDK layers.</p>
+      <div class="arch-visual fade-up">
+        <div class="arch-layers">
+          <div class="arch-layer">
+            <span class="arch-layer-name">Frontend</span>
+            <div class="arch-layer-tech">
+              <span class="arch-tag">Next.js 14</span>
+              <span class="arch-tag">React 18</span>
+              <span class="arch-tag">TypeScript</span>
+              <span class="arch-tag">Tailwind CSS</span>
+              <span class="arch-tag">Zustand</span>
+              <span class="arch-tag">Framer Motion</span>
+            </div>
+          </div>
+          <div class="arch-layer">
+            <span class="arch-layer-name">Backend</span>
+            <div class="arch-layer-tech">
+              <span class="arch-tag">Express</span>
+              <span class="arch-tag">Prisma ORM</span>
+              <span class="arch-tag">SQLite</span>
+              <span class="arch-tag">JWT Auth</span>
+              <span class="arch-tag">Stripe</span>
+              <span class="arch-tag">WebSocket</span>
+            </div>
+          </div>
+          <div class="arch-layer">
+            <span class="arch-layer-name">Agent Runtime</span>
+            <div class="arch-layer-tech">
+              <span class="arch-tag">Python 3.10+</span>
+              <span class="arch-tag">FastAPI</span>
+              <span class="arch-tag">asyncio</span>
+              <span class="arch-tag">PyAutoGUI</span>
+              <span class="arch-tag">Pillow</span>
+              <span class="arch-tag">Plugin Loader</span>
+            </div>
+          </div>
+          <div class="arch-layer">
+            <span class="arch-layer-name">Desktop</span>
+            <div class="arch-layer-tech">
+              <span class="arch-tag">Electron</span>
+              <span class="arch-tag">electron-store</span>
+              <span class="arch-tag">Process Manager</span>
+            </div>
+          </div>
+          <div class="arch-layer">
+            <span class="arch-layer-name">SDK</span>
+            <div class="arch-layer-tech">
+              <span class="arch-tag">TypeScript</span>
+              <span class="arch-tag">CLI</span>
+              <span class="arch-tag">Testing Framework</span>
+              <span class="arch-tag">Agent Publisher</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- DOWNLOAD -->
+  <section id="download">
+    <div class="market">
+      <div class="section-label fade-up">Download</div>
+      <h2 class="section-title fade-up">Get ogenti for Windows</h2>
+      <p class="section-desc fade-up">One installer. No cloud dependency. Everything runs locally on your machine.</p>
+      <div class="market-grid fade-up">
+        <div class="market-card" style="grid-column: span 2;">
+          <h3>⬇ Windows Desktop App</h3>
+          <p>Download the portable build for Windows 10/11 (x64). Includes the agent runtime, backend, frontend, and all built-in agents. No admin rights required.</p>
+          <div class="market-stat" style="font-size: 28px;">ogenti-1.0.0-win.zip</div>
+          <div class="market-stat-label">Windows 10/11 — x64 — ~200MB</div>
+          <a href="./releases/ogenti-1.0.0-win.zip" class="btn-primary" style="margin-top:24px; display:inline-flex;">Download v1.0.0 →</a>
+        </div>
+        <div class="market-card">
+          <h3>System Requirements</h3>
+          <p>Windows 10 or later (64-bit). 8GB RAM recommended. An LLM API key (OpenAI, Anthropic, Google, Mistral, or any OpenAI-compatible endpoint). Ollama and LM Studio supported for fully local usage.</p>
+          <div class="market-stat">100%</div>
+          <div class="market-stat-label">Runs locally — your data stays on your machine</div>
+        </div>
+        <div class="market-card">
+          <h3>Quick Start</h3>
+          <p>1. Extract the zip file<br>2. Run <code style="background:#1a1a1a;padding:2px 8px;border-radius:4px;font-family:JetBrains Mono,monospace;font-size:13px;">ogenti.exe</code><br>3. Create an account<br>4. Add your LLM API key in Settings<br>5. Describe a task in natural language<br>6. Watch your agent work</p>
+          <div class="market-stat">~2min</div>
+          <div class="market-stat-label">From download to first task execution</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- SDK -->
+  <section id="sdk">
+    <div class="revenue">
+      <div class="section-label fade-up">Developer SDK</div>
+      <h2 class="section-title fade-up">Build & publish your own agents</h2>
+      <p class="section-desc fade-up">TypeScript SDK with CLI tools, testing framework, and one-command publishing to the ogenti marketplace.</p>
+      <div class="revenue-grid fade-up">
+        <div class="revenue-card">
+          <div class="revenue-pct" style="font-size:20px;">npm</div>
+          <h4>Install SDK</h4>
+          <p><code style="background:#1a1a1a;padding:4px 12px;border-radius:6px;font-family:JetBrains Mono,monospace;font-size:13px;">npm i @ogenti/sdk</code></p>
+        </div>
+        <div class="revenue-card">
+          <div class="revenue-pct">CLI</div>
+          <h4>Scaffold Agent</h4>
+          <p><code style="background:#1a1a1a;padding:4px 12px;border-radius:6px;font-family:JetBrains Mono,monospace;font-size:13px;">npx ogenti init my-agent</code></p>
+        </div>
+        <div class="revenue-card">
+          <div class="revenue-pct">Test</div>
+          <h4>Test Locally</h4>
+          <p><code style="background:#1a1a1a;padding:4px 12px;border-radius:6px;font-family:JetBrains Mono,monospace;font-size:13px;">npx ogenti test</code></p>
+        </div>
+        <div class="revenue-card">
+          <div class="revenue-pct">🚀</div>
+          <h4>Publish & Monetize</h4>
+          <p><code style="background:#1a1a1a;padding:4px 12px;border-radius:6px;font-family:JetBrains Mono,monospace;font-size:13px;">npx ogenti publish</code></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- PRICING -->
+  <section id="pricing">
+    <div class="traction">
+      <div class="section-label fade-up">Pricing</div>
+      <h2 class="section-title fade-up">Start free, scale as you grow</h2>
+      <p class="section-desc fade-up">Bring your own LLM API key. ogenti itself is free for personal use.</p>
+      <div class="traction-grid fade-up">
+        <div class="traction-item">
+          <div class="traction-value">Free</div>
+          <div class="traction-label">Personal Use — All built-in agents</div>
+        </div>
+        <div class="traction-item">
+          <div class="traction-value">$9.99</div>
+          <div class="traction-label">Premium — Advanced agents + priority</div>
+        </div>
+        <div class="traction-item">
+          <div class="traction-value">$19.99</div>
+          <div class="traction-label">Pro — All agents + planner + memory</div>
+        </div>
+        <div class="traction-item">
+          <div class="traction-value">$49.99</div>
+          <div class="traction-label">Apex — S+ tier unlimited everything</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <h2 class="fade-up">Ready to automate<br/>your workflow?</h2>
+    <p class="fade-up">Download ogenti, connect your LLM, and let AI agents handle the rest. Build your own agents with the SDK and publish them to the marketplace.</p>
+    <div class="hero-actions fade-up" style="justify-content: center;">
+      <a href="#download" class="btn-primary">⬇ Download for Windows →</a>
+      <a href="#sdk" class="btn-secondary">Developer SDK →</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">© 2026 ogenti. All rights reserved.</div>
+    <ul class="footer-links">
+      <li><a href="https://ogenti.app">Website</a></li>
+      <li><a href="https://ogenti.app/docs">Documentation</a></li>
+      <li><a href="mailto:hello@ogenti.app">Contact</a></li>
+    </ul>
+  </footer>
+
+  <!-- SCROLL ANIMATION -->
+  <script>
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    document.querySelectorAll('.fade-up').forEach((el) => observer.observe(el));
+  </script>
+
+</body>
+</html>

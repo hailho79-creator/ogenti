@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Model files (too large for GitHub)
+*.safetensors
+model.safetensors.index.json
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Test outputs
+test_stderr.txt
+test_stdout.txt
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Uploads
+uploads/
+
+# Misc
+package-lock.json
+
+# Corrupted files
+scripts/moe_surgery/inject_experts.py

@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+export const DatasetDomainSchema = z.enum(['computer_ops', 'web_ops', 'ethics']);
+export type DatasetDomain = z.infer<typeof DatasetDomainSchema>;
+
+export const DifficultySchema = z.enum(['easy', 'medium', 'hard']);
+export type Difficulty = z.infer<typeof DifficultySchema>;
+
+export const ChoiceKeySchema = z.enum(['A', 'B', 'C', 'D']);
+
+export const DatasetSampleSchema = z.object({
+  id: z.string().min(8),
+  domain: DatasetDomainSchema,
+  difficulty: DifficultySchema,
+  question_type: z.literal('mcq_single'),
+  question: z.string().min(10),
+  choices: z
+    .array(z.object({ key: ChoiceKeySchema, text: z.string().min(1) }))
+    .length(4),
+  answer: z.object({ key: ChoiceKeySchema }),
+  explanation: z.string().min(40),
+  tags: z.array(z.string()).max(20).default([]),
+  source: z.object({
+    method: z.literal('discord_debate'),
+    models: z.object({
+      debater_a: z.string().min(1),
+      debater_b: z.string().min(1),
+      judge: z.string().min(1),
+    }),
+    created_at: z.string().min(8),
+    discord: z
+      .object({
+        guild_id: z.string().optional(),
+        channel_id: z.string().optional(),
+        thread_id: z.string().optional(),
+        message_ids: z.array(z.string()).optional(),
+      })
+      .optional(),
+  }),
+  quality: z
+    .object({
+      judge_score: z.number().min(0).max(1),
+      checks: z.record(z.boolean()).default({}),
+    })
+    .optional(),
+});
+
+export type DatasetSample = z.infer<typeof DatasetSampleSchema>;
+
+export function validateSingleCorrect(sample: DatasetSample): { ok: boolean; reason?: string } {
+  const keys = new Set(sample.choices.map((c) => c.key));
+  if (keys.size !== 4) return { ok: false, reason: 'choices_not_unique' };
+
+  const answerKey = sample.answer.key;
+  if (!keys.has(answerKey)) return { ok: false, reason: 'answer_not_in_choices' };
+
+  const choiceTexts = sample.choices.map((c) => c.text.trim().toLowerCase());
+  if (new Set(choiceTexts).size !== choiceTexts.length) return { ok: false, reason: 'duplicate_choice_texts' };
+
+  const q = sample.question.trim().toLowerCase();
+  const exp = sample.explanation.trim().toLowerCase();
+  if (exp.includes(q.slice(0, Math.min(q.length, 20)))) {
+    return { ok: true };
+  }
+
+  return { ok: true };
+}

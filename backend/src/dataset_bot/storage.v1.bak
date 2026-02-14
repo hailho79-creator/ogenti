@@ -1,0 +1,75 @@
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import type { DatasetSample } from './schema';
+
+export interface StorageConfig {
+  datasetPath: string;
+  rejectedPath: string;
+  indexPath: string;
+}
+
+type IndexFile = {
+  hashes: Record<string, true>;
+};
+
+export class JsonlStorage {
+  private cfg: StorageConfig;
+  private index: IndexFile;
+
+  constructor(cfg: StorageConfig) {
+    this.cfg = cfg;
+    this.ensureDir(path.dirname(cfg.datasetPath));
+    this.ensureDir(path.dirname(cfg.rejectedPath));
+    this.ensureDir(path.dirname(cfg.indexPath));
+    this.index = this.loadIndex();
+  }
+
+  private ensureDir(dir: string) {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  }
+
+  private loadIndex(): IndexFile {
+    try {
+      if (fs.existsSync(this.cfg.indexPath)) {
+        const raw = fs.readFileSync(this.cfg.indexPath, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.hashes) return parsed as IndexFile;
+      }
+    } catch {
+      // ignore
+    }
+    return { hashes: {} };
+  }
+
+  private persistIndex() {
+    fs.writeFileSync(this.cfg.indexPath, JSON.stringify(this.index, null, 2), 'utf8');
+  }
+
+  computeHash(sample: Pick<DatasetSample, 'question' | 'choices' | 'domain' | 'difficulty'>): string {
+    const payload = {
+      domain: sample.domain,
+      difficulty: sample.difficulty,
+      question: sample.question.trim().toLowerCase(),
+      choices: sample.choices.map((c) => ({ key: c.key, text: c.text.trim().toLowerCase() })),
+    };
+    return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  }
+
+  isDuplicate(hash: string): boolean {
+    return Boolean(this.index.hashes[hash]);
+  }
+
+  async appendAccepted(sample: DatasetSample): Promise<void> {
+    const line = JSON.stringify(sample);
+    await fs.promises.appendFile(this.cfg.datasetPath, line + '\n', 'utf8');
+    const h = this.computeHash(sample);
+    this.index.hashes[h] = true;
+    this.persistIndex();
+  }
+
+  async appendRejected(obj: any): Promise<void> {
+    const line = JSON.stringify(obj);
+    await fs.promises.appendFile(this.cfg.rejectedPath, line + '\n', 'utf8');
+  }
+}

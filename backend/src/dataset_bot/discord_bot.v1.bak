@@ -1,0 +1,242 @@
+import {
+  Client,
+  GatewayIntentBits,
+  REST,
+  Routes,
+  SlashCommandBuilder,
+  ChatInputCommandInteraction,
+  TextChannel,
+  ThreadChannel,
+  ThreadAutoArchiveDuration,
+} from 'discord.js';
+
+import { config } from '../config';
+import { DeepSeekClient } from './deepseek';
+import { JsonlStorage } from './storage';
+import { DatasetOrchestrator } from './orchestrator';
+import { DatasetDomainSchema, DifficultySchema } from './schema';
+
+function env(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing env: ${name}`);
+  return v;
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+async function sendChunks(
+  channel: TextChannel | ThreadChannel,
+  who: string,
+  text: string,
+): Promise<void> {
+  const maxChunkSize = 1800;
+  const normalized = text.replace(/\r\n/g, '\n');
+
+  if (normalized.length <= maxChunkSize) {
+    await channel.send(`${who}:\n${text}`);
+    return;
+  }
+
+  const chunks: string[] = [];
+  let cursor = 0;
+  while (cursor < normalized.length) {
+    const remaining = normalized.length - cursor;
+    if (remaining <= maxChunkSize) {
+      chunks.push(normalized.slice(cursor));
+      break;
+    }
+
+    const window = normalized.slice(cursor, cursor + maxChunkSize);
+    let splitAt = Math.max(window.lastIndexOf('\n\n'), window.lastIndexOf('\n'));
+    if (splitAt < Math.floor(maxChunkSize * 0.5)) {
+      splitAt = maxChunkSize;
+    }
+
+    const next = normalized.slice(cursor, cursor + splitAt).trimEnd();
+    if (next.length > 0) {
+      chunks.push(next);
+    }
+    cursor += splitAt;
+    while (normalized[cursor] === '\n') {
+      cursor += 1;
+    }
+  }
+
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i];
+    const prefix = i === 0 ? `${who} (${i + 1}/${chunks.length}):\n` : `(${i + 1}/${chunks.length})\n`;
+    const message = `${prefix}${chunk}`;
+    await channel.send(message);
+    if (i < chunks.length - 1) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+  }
+}
+
+export async function startDatasetBot() {
+  const token = env('DISCORD_BOT_TOKEN');
+  const clientId = env('DISCORD_CLIENT_ID');
+  const guildId = process.env.DISCORD_GUILD_ID;
+  const allowChannelId = process.env.DISCORD_CHANNEL_ID;
+
+  const deepseekKey = env('DEEPSEEK_API_KEY');
+  const deepseekBaseUrl = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
+
+  const modelV3 = process.env.DEEPSEEK_V3_MODEL || 'deepseek-chat';
+  const modelR1 = process.env.DEEPSEEK_R1_MODEL || 'deepseek-reasoner';
+
+  const outDir = process.env.DATASET_OUT_DIR || 'datasets';
+  const datasetPath = `${outDir}/dataset.jsonl`;
+  const rejectedPath = `${outDir}/rejected.jsonl`;
+  const indexPath = `${outDir}/index.json`;
+
+  const llm = new DeepSeekClient({ apiKey: deepseekKey, baseUrl: deepseekBaseUrl });
+  const storage = new JsonlStorage({ datasetPath, rejectedPath, indexPath });
+  const orchestrator = new DatasetOrchestrator(llm, storage);
+
+  const commands = [
+    new SlashCommandBuilder()
+      .setName('gen')
+      .setDescription('Generate high-quality training samples via debate → judge → jsonl')
+      .addStringOption((o) =>
+        o
+          .setName('domain')
+          .setDescription('computer_ops | web_ops | ethics')
+          .setRequired(true)
+          .addChoices(
+            { name: 'computer_ops', value: 'computer_ops' },
+            { name: 'web_ops', value: 'web_ops' },
+            { name: 'ethics', value: 'ethics' },
+          ),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('difficulty')
+          .setDescription('easy | medium | hard')
+          .setRequired(true)
+          .addChoices(
+            { name: 'easy', value: 'easy' },
+            { name: 'medium', value: 'medium' },
+            { name: 'hard', value: 'hard' },
+          ),
+      )
+      .addIntegerOption((o) =>
+        o.setName('count').setDescription('How many samples to attempt').setRequired(false).setMinValue(1).setMaxValue(10000),
+      ),
+  ].map((c) => c.toJSON());
+
+  const rest = new REST({ version: '10' }).setToken(token);
+  if (guildId) {
+    await rest.put(Routes.applicationGuildCommands(clientId, guildId), { body: commands });
+  } else {
+    await rest.put(Routes.applicationCommands(clientId), { body: commands });
+  }
+
+  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+  client.on('interactionCreate', async (interaction) => {
+    if (!interaction.isChatInputCommand()) return;
+    if (interaction.commandName !== 'gen') return;
+
+    const i = interaction as ChatInputCommandInteraction;
+
+    if (allowChannelId && i.channelId !== allowChannelId) {
+      await i.reply({ content: `This bot is restricted to channel ${allowChannelId}.`, ephemeral: true });
+      return;
+    }
+
+    const domainRaw = i.options.getString('domain', true);
+    const diffRaw = i.options.getString('difficulty', true);
+    const count = i.options.getInteger('count') ?? 1;
+
+    const domainParsed = DatasetDomainSchema.safeParse(domainRaw);
+    const diffParsed = DifficultySchema.safeParse(diffRaw);
+
+    if (!domainParsed.success || !diffParsed.success) {
+      await i.reply({ content: 'Invalid domain/difficulty', ephemeral: true });
+      return;
+    }
+
+    await i.deferReply({ ephemeral: false });
+
+    const ch = i.channel;
+    if (!ch || !('threads' in ch)) {
+      await i.editReply('This command must be used in a guild text channel.');
+      return;
+    }
+
+    const thread = await (ch as TextChannel).threads.create({
+      name: `dataset-${domainRaw}-${diffRaw}-${Date.now()}`,
+      autoArchiveDuration: ThreadAutoArchiveDuration.OneHour,
+      reason: 'dataset generation',
+    });
+
+    await i.editReply(`Thread created: <#${thread.id}>. Generating ${count} sample(s)...`);
+
+    for (let n = 0; n < count; n++) {
+      const header = await thread.send(`=== Sample ${n + 1}/${count} | domain=${domainRaw} difficulty=${diffRaw} ===`);
+
+      let aText = '';
+      let bText = '';
+      let mText = '';
+      let jText = '';
+
+      try {
+        console.log('[Discord] Starting orchestrator.generateOne');
+        const res = await orchestrator.generateOne(
+          {
+            domain: domainParsed.data,
+            difficulty: diffParsed.data,
+            models: {
+              debaterA: modelV3,
+              debaterB: modelV3,
+              judge: modelR1,
+            },
+            createdAtIso: nowIso(),
+            discord: {
+              guild_id: i.guildId ?? undefined,
+              channel_id: i.channelId,
+              thread_id: thread.id,
+              message_ids: [header.id],
+            },
+          },
+          {
+            onDebaterDelta: (who, d) => {
+              // no-op: we will send after each turn finishes
+            },
+            onMediatorDelta: (d) => {
+              // no-op: we will send after mediator finishes
+            },
+            onJudgeDelta: (d) => {
+              // no-op: we will send after judge finishes
+            },
+            onTurnFinished: async (who: 'A' | 'B' | 'Mediator' | 'Judge', text: string) => {
+              console.log(`[Discord] Sending ${who} message (len=${text.length})`);
+              await sendChunks(thread, who, text);
+            },
+          },
+        );
+        console.log('[Discord] orchestrator.generateOne finished');
+
+        if (res.accepted && res.sample) {
+          await thread.send(`PASS (score=${res.envelope.score}). Saved: id=${res.sample.id}`);
+        } else {
+          await thread.send(`REJECT (score=${res.envelope.score ?? 0}). Reason(s): ${(res.envelope.reasons || []).join(', ')}`);
+        }
+      } catch (e: any) {
+        console.error('[Discord] orchestrator.generateOne threw:', e);
+        await thread.send(`ERROR: ${e?.message || String(e)}`);
+      }
+    }
+
+    await thread.send('Done.');
+  });
+
+  client.once('ready', () => {
+    console.log(`[dataset-bot] ready as ${client.user?.tag}. backend=${config.backendUrl}`);
+  });
+
+  await client.login(token);
+}

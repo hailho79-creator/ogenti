@@ -1,0 +1,34 @@
+# OSEN-1.0 Fine-Tuning Dependencies
+# For RunPod GPU pods (A100 80GB / H100 recommended)
+
+# Core ML
+torch>=2.2.0
+transformers>=4.51.0
+accelerate>=0.28.0
+bitsandbytes>=0.43.0
+
+# LoRA / PEFT
+peft>=0.10.0
+trl>=0.8.0
+
+# Dataset
+datasets>=2.18.0
+
+# Monitoring
+wandb>=0.16.0
+
+# Performance
+flash-attn>=2.5.0
+
+# Tokenization
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+
+# Numerical
+scipy>=1.12.0
+numpy>=1.26.0
+einops>=0.7.0
+
+# Utilities
+safetensors>=0.4.0
+huggingface-hub>=0.21.0

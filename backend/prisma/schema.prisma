@@ -1,0 +1,381 @@
+// ============================================
+// Prisma Schema - ogenti
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// User & Auth
+// ============================================
+
+model User {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  username        String   @unique
+  displayName     String
+  passwordHash    String
+  avatar          String?
+  role            String   @default("USER") // USER, DEVELOPER, ADMIN
+  emailVerified   Boolean  @default(false)
+  stripeCustomerId   String?
+  stripeConnectId    String?
+  bio             String?
+  website         String?
+  
+  // Relations
+  publishedAgents Agent[]         @relation("DeveloperAgents")
+  purchases       Purchase[]
+  reviews         AgentReview[]
+  executions      ExecutionSession[]
+  settings        UserSettings?
+  llmConfigs      LLMConfig[]
+  notifications   Notification[]
+  apiKeys         DeveloperApiKey[]
+  subscription    Subscription?
+  premiumTrial    PremiumTrial?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model UserSettings {
+  id                    String  @id @default(uuid())
+  userId                String  @unique
+  user                  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme                 String  @default("dark")
+  defaultLLMConfigId    String?
+  emailNotifications    Boolean @default(true)
+  browserNotifications  Boolean @default(true)
+  executionTimeout      Int     @default(300000)
+  screenshotInterval    Int     @default(1000)
+  sandboxMode           Boolean @default(true)
+  autoSaveResults       Boolean @default(true)
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model LLMConfig {
+  id        String  @id @default(uuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  provider  String  // OPENAI, ANTHROPIC, GOOGLE, MISTRAL, LOCAL, CUSTOM
+  model     String
+  apiKey    String  // encrypted
+  baseUrl   String?
+  isDefault Boolean @default(false)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email, code])
+}
+
+// ============================================
+// Agents & Marketplace
+// ============================================
+
+model Agent {
+  id              String   @id @default(uuid())
+  name            String
+  slug            String   @unique
+  description     String
+  longDescription String
+  version         String   @default("1.0.0")
+  icon            String?
+  category        String   // AgentCategory enum
+  tier            String   @default("F") // F, B-, C, B, A, S, S+
+  domain          String   @default("general") // coding, design, research, writing, data_analysis, automation, productivity, general
+  tags            String   // JSON array
+  capabilities    String   // JSON array of AgentCapability
+  price           Float    @default(0)
+  currency        String   @default("USD")
+  pricingModel    String   @default("FREE") // PricingModel enum
+  entryPoint      String
+  runtime         String   @default("python") // python | node
+  permissions     String   // JSON array
+  dependencies    String   @default("{}") // JSON object
+  configSchema    String?  // JSON
+  inputSchema     String?  // JSON
+  outputSchema    String?  // JSON
+  bundlePath      String?  // Path to agent bundle
+  status          String   @default("DRAFT") // AgentStatus enum
+  
+  // Developer relation
+  developerId     String
+  developer       User     @relation("DeveloperAgents", fields: [developerId], references: [id])
+  
+  // Stats
+  downloads       Int      @default(0)
+  rating          Float    @default(0)
+  reviewCount     Int      @default(0)
+  
+  // Relations
+  purchases       Purchase[]
+  reviews         AgentReview[]
+  screenshots     AgentScreenshot[]
+  versions        AgentVersion[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model AgentScreenshot {
+  id        String @id @default(uuid())
+  agentId   String
+  agent     Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  order     Int    @default(0)
+}
+
+model AgentVersion {
+  id          String   @id @default(uuid())
+  agentId     String
+  agent       Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  version     String
+  changelog   String?
+  bundlePath  String
+  createdAt   DateTime @default(now())
+}
+
+model AgentReview {
+  id        String   @id @default(uuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  rating    Int
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([agentId, userId])
+}
+
+// ============================================
+// Purchases & Payments
+// ============================================
+
+model Purchase {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  agentId         String
+  agent           Agent    @relation(fields: [agentId], references: [id])
+  stripePaymentId String?
+  amount          Float
+  platformFee     Float    @default(0)
+  developerPayout Float    @default(0)
+  currency        String   @default("USD")
+  status          String   @default("PENDING") // PaymentStatus enum
+  licenseKey      String   @unique @default(uuid())
+  expiresAt       DateTime?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, agentId])
+}
+
+model DeveloperPayout {
+  id              String   @id @default(uuid())
+  developerId     String
+  amount          Float
+  currency        String   @default("USD")
+  status          String   @default("PENDING")
+  stripeTransferId String?
+  createdAt       DateTime @default(now())
+  completedAt     DateTime?
+}
+
+// ============================================
+// Execution Sessions
+// ============================================
+
+model ExecutionSession {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  name        String
+  prompt      String
+  status      String   @default("PENDING") // ExecutionStatus enum
+  config      String   // JSON - ExecutionConfig (LLM config excluded for security)
+  agents      String   // JSON array of ExecutionAgent
+  result      String?  // JSON - ExecutionResult
+  startedAt   DateTime?
+  completedAt DateTime?
+  
+  logs        ExecutionLog[]
+  metrics     ExecutionMetric?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ExecutionMetric {
+  id        String   @id @default(uuid())
+  sessionId String   @unique
+  session   ExecutionSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  data      String   // JSON: session-level metrics snapshot
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ExecutionLog {
+  id          String   @id @default(uuid())
+  sessionId   String
+  session     ExecutionSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  agentId     String
+  level       String   // LogLevel enum
+  type        String   // LogType enum
+  message     String
+  data        String?  // JSON
+  screenshot  String?  // base64 or URL
+  
+  createdAt   DateTime @default(now())
+}
+
+// ============================================
+// Developer Portal
+// ============================================
+
+model DeveloperApiKey {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  keyHash     String   @unique
+  keyPrefix   String   // first 8 chars for display
+  permissions String   @default("[]") // JSON array
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  
+  createdAt   DateTime @default(now())
+}
+
+// ============================================
+// Notifications
+// ============================================
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // NotificationType enum
+  title     String
+  message   String
+  data      String?  // JSON
+  read      Boolean  @default(false)
+  
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// Subscriptions
+// ============================================
+
+model Subscription {
+  id                  String    @id @default(uuid())
+  userId              String    @unique
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier                String    @default("STARTER") // STARTER, PRO, APEX (was ENTERPRISE)
+  billingCycle        String    @default("MONTHLY") // MONTHLY, ANNUAL
+  status              String    @default("ACTIVE")  // ACTIVE, CANCELLED, PAST_DUE, EXPIRED
+  stripeSubscriptionId String?
+  stripePriceId       String?
+  monthlyPrice        Float     @default(0)
+  currentPeriodStart  DateTime  @default(now())
+  currentPeriodEnd    DateTime
+  executionsUsed      Int       @default(0)       // executions used this period
+  executionsLimit     Int       @default(10)      // max executions per period
+  cancelAtPeriodEnd   Boolean   @default(false)
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+// ============================================
+// Subscription Usage Tracking (for revenue sharing)
+// ============================================
+
+model SubscriptionUsage {
+  id              String   @id @default(uuid())
+  subscriptionId  String
+  userId          String
+  agentId         String
+  developerId     String
+  executionCount  Int      @default(0)
+  executionTimeMs Int      @default(0)  // total ms
+  periodStart     DateTime
+  periodEnd       DateTime
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([subscriptionId, agentId, periodStart])
+}
+
+// ============================================
+// Premium Trial (Endowment Effect / Loss Aversion)
+// ============================================
+
+model PremiumTrial {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier            String    @default("APEX")     // Trial tier (highest)
+  status          String    @default("ACTIVE")   // ACTIVE, EXPIRED, CONVERTED
+  startedAt       DateTime  @default(now())
+  expiresAt       DateTime
+  notifiedAt      DateTime?                      // When "about to expire" warning was sent
+  convertedAt     DateTime?                      // When user converted to paid
+  executionsUsed  Int       @default(0)
+  agentsUsed      String    @default("[]")       // JSON array of agent IDs used during trial
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model SubscriptionPayout {
+  id              String   @id @default(uuid())
+  subscriptionId  String
+  developerId     String
+  agentId         String
+  amount          Float
+  currency        String   @default("USD")
+  periodStart     DateTime
+  periodEnd       DateTime
+  executionCount  Int      @default(0)
+  usagePercent    Float    @default(0)   // % of pool this dev got
+  status          String   @default("PENDING") // PENDING, COMPLETED, FAILED
+  stripeTransferId String?
+
+  createdAt       DateTime @default(now())
+}
